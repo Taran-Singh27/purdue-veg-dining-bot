@@ -4,14 +4,20 @@ from discord.ext import commands
 from dotenv import load_dotenv
 from menu import find_food_location
 
+
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
+if not TOKEN:
+    raise SystemExit("Error: DISCORD_TOKEN not found. Add it to your .env file.")
 
 intents = discord.Intents.default()
 intents.message_content = True
+# Disabled in-built help command so I can customize it, and made commands case insensitive so inputs like !Lunch still work.
 bot = commands.Bot(command_prefix="!", intents=intents, help_command=None, case_insensitive=True)
 
+# Dining Court names hardcoded since they must match Purdue's API URL spelling exactly.
 DINING_COURTS = ["Earhart", "Ford", "Hillenbrand", "Wiley", "Windsor"]
+
 
 @bot.event
 async def on_ready():
@@ -38,6 +44,7 @@ async def help(ctx):
     embed.set_footer(text="Example: !lunch or !lunch wiley")
     await ctx.send(embed=embed)
 
+
 async def send_menu(ctx, location, meal):
     if location is None:
         for court in DINING_COURTS:
@@ -46,14 +53,15 @@ async def send_menu(ctx, location, meal):
             await ctx.send(embed=embed)
         return
 
+    # Validating the court name before calling find_food_location so it doesn't get caught as an API error.
     clean_location = location.title()
     if clean_location not in DINING_COURTS:
         valid = " • ".join(DINING_COURTS)
         embed = discord.Embed(
-                    title=f"Unknown Location — `{location}`",
-                    description=f"Try one of: {valid}",
-                    color=0xE74C3C
-                )
+            title=f"Unknown Location — `{location}`",
+            description=f"Try one of: {valid}",
+            color=0xE74C3C
+        )
         await ctx.send(embed=embed)
         return
 
@@ -63,6 +71,7 @@ async def send_menu(ctx, location, meal):
 
 
 def format_menu(menu_data, location, meal):
+    # Checking if menu_data is a string first because an API/network error returns an error string.
     if type(menu_data) == str:
         return discord.Embed(
             title="Error",
@@ -70,6 +79,7 @@ def format_menu(menu_data, location, meal):
             color=0xE74C3C
         )
 
+    # The API returns no stations/meals when a dining court is closed hence menu_data will be empty.
     if len(menu_data) == 0:
         return discord.Embed(
             title=f"{location} — {meal}",
@@ -82,6 +92,7 @@ def format_menu(menu_data, location, meal):
         color=0xCEB888
     )
 
+    # Skipping stations which don't have vegetarian options since it will clutter the embedded card.
     for station, items in menu_data.items():
         if len(items) == 0:
             continue  
@@ -98,12 +109,15 @@ def format_menu(menu_data, location, meal):
 async def breakfast(ctx, location=None):
     await send_menu(ctx, location, "Breakfast")
 
+
 @bot.command()
 async def lunch(ctx, location=None):
     await send_menu(ctx, location, "Lunch")
 
+
 @bot.command()
 async def dinner(ctx, location=None):
     await send_menu(ctx, location, "Dinner")
+
 
 bot.run(TOKEN)
