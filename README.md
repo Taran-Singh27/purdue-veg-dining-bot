@@ -85,7 +85,7 @@ A user types `!breakfast [dining court]`, `!lunch [dining court]`, or `!dinner [
 ![Example Output for !lunch wiley](Example_Output.png)
 
 ## Demo
-[Demo Video]() *(placeholder)*
+[Demo Video](https://www.youtube.com/watch?v=84CnSyBPCTM)
 
 ## Roadmap
 - [x] Fetch and filter vegetarian menu items from the Purdue HFS Dining API (`menu.py`).
